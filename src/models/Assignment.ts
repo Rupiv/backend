@@ -1,36 +1,42 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Course } from './Course';
+import { User } from './User';
 
-export interface IAssignment extends Document {
-  _id: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
+@Entity('assignments')
+@Index(['course'])
+@Index(['dueDate'])
+export class Assignment {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
+
+  @Column({ type: 'varchar', length: 255 })
   title: string;
+
+  @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'numeric', precision: 5, scale: 2, default: 100 })
   maxMarks: number;
+
+  @Column({ type: 'timestamp' })
   dueDate: Date;
-  createdBy: mongoose.Types.ObjectId;
+
+  @ManyToOne(() => User, { eager: true })
+  createdBy: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'archived'],
+    default: 'active',
+  })
   status: 'active' | 'archived';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const assignmentSchema = new Schema<IAssignment>(
-  {
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    title: { type: String, required: true },
-    description: { type: String, required: true },
-    maxMarks: { type: Number, required: true, default: 100 },
-    dueDate: { type: Date, required: true },
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['active', 'archived'],
-      default: 'active'
-    },
-  },
-  { timestamps: true }
-);
-
-assignmentSchema.index({ courseId: 1 });
-assignmentSchema.index({ dueDate: 1 });
-
-export const Assignment = mongoose.model<IAssignment>('Assignment', assignmentSchema);

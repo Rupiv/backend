@@ -1,34 +1,39 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index, Unique } from 'typeorm';
+import { User } from './User';
+import { Course } from './Course';
 
-export interface IEnrollment extends Document {
-  _id: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
+@Entity('enrollments')
+@Unique(['student', 'course'])
+@Index(['status'])
+export class Enrollment {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
+
+  @Column({
+    type: 'enum',
+    enum: ['enrolled', 'completed', 'dropped', 'suspended'],
+    default: 'enrolled',
+  })
   status: 'enrolled' | 'completed' | 'dropped' | 'suspended';
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   enrolledAt: Date;
-  completedAt?: Date;
-  progress: number; // 0-100
+
+  @Column({ type: 'timestamp', nullable: true })
+  completedAt: Date;
+
+  @Column({ type: 'int', default: 0 })
+  progress: number;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const enrollmentSchema = new Schema<IEnrollment>(
-  {
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    status: {
-      type: String,
-      enum: ['enrolled', 'completed', 'dropped', 'suspended'],
-      default: 'enrolled'
-    },
-    enrolledAt: { type: Date, default: Date.now },
-    completedAt: { type: Date },
-    progress: { type: Number, default: 0, min: 0, max: 100 },
-  },
-  { timestamps: true }
-);
-
-enrollmentSchema.index({ studentId: 1, courseId: 1 }, { unique: true });
-enrollmentSchema.index({ status: 1 });
-
-export const Enrollment = mongoose.model<IEnrollment>('Enrollment', enrollmentSchema);

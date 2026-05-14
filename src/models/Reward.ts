@@ -1,128 +1,146 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index, Unique } from 'typeorm';
+import { User } from './User';
+import { Course } from './Course';
+import { Test } from './Test';
 
-export interface IReward extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('rewards')
+@Index(['type'])
+export class Reward {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255 })
   title: string;
+
+  @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'int' })
   costInCoins: number;
+
+  @Column({
+    type: 'enum',
+    enum: ['discount', 'pass', 'merchandise', 'service'],
+  })
   type: 'discount' | 'pass' | 'merchandise' | 'service';
-  value?: number; // for discounts
-  quantity?: number;
+
+  @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+  value: number;
+
+  @Column({ type: 'int', nullable: true })
+  quantity: number;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'inactive'],
+    default: 'active',
+  })
   status: 'active' | 'inactive';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IRewardRedemption extends Document {
-  _id: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
-  rewardId: mongoose.Types.ObjectId;
+@Entity('reward_redemptions')
+@Index(['student'])
+@Index(['status'])
+export class RewardRedemption {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @ManyToOne(() => Reward, { eager: true })
+  reward: Reward;
+
+  @Column({ type: 'int' })
   coinsSpent: number;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   redeemedAt: Date;
-  claimedAt?: Date;
+
+  @Column({ type: 'timestamp', nullable: true })
+  claimedAt: Date;
+
+  @Column({
+    type: 'enum',
+    enum: ['pending', 'claimed', 'expired'],
+    default: 'pending',
+  })
   status: 'pending' | 'claimed' | 'expired';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IAttendance extends Document {
-  _id: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
+@Entity('attendance')
+@Unique(['student', 'course', 'date'])
+export class Attendance {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
+
+  @Column({ type: 'date' })
   date: Date;
+
+  @Column({
+    type: 'enum',
+    enum: ['present', 'absent', 'late'],
+    default: 'absent',
+  })
   status: 'present' | 'absent' | 'late';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface ICertificate extends Document {
-  _id: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
-  testId?: mongoose.Types.ObjectId;
+@Entity('certificates')
+@Unique(['certificateId'])
+@Unique(['verificationCode'])
+@Index(['student'])
+export class Certificate {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
+
+  @ManyToOne(() => Test, { eager: true, nullable: true })
+  test: Test;
+
+  @Column({ type: 'varchar', length: 255, unique: true })
   certificateId: string;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   issuedAt: Date;
-  expiresAt?: Date;
+
+  @Column({ type: 'timestamp', nullable: true })
+  expiresAt: Date;
+
+  @Column({ type: 'varchar', length: 255, unique: true })
   verificationCode: string;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const rewardSchema = new Schema<IReward>(
-  {
-    title: { type: String, required: true },
-    description: { type: String, required: true },
-    costInCoins: { type: Number, required: true },
-    type: {
-      type: String,
-      enum: ['discount', 'pass', 'merchandise', 'service'],
-      required: true
-    },
-    value: { type: Number },
-    quantity: { type: Number },
-    status: {
-      type: String,
-      enum: ['active', 'inactive'],
-      default: 'active'
-    },
-  },
-  { timestamps: true }
-);
-
-const rewardRedemptionSchema = new Schema<IRewardRedemption>(
-  {
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    rewardId: { type: Schema.Types.ObjectId, ref: 'Reward', required: true },
-    coinsSpent: { type: Number, required: true },
-    redeemedAt: { type: Date, default: Date.now },
-    claimedAt: { type: Date },
-    status: {
-      type: String,
-      enum: ['pending', 'claimed', 'expired'],
-      default: 'pending'
-    },
-  },
-  { timestamps: true }
-);
-
-const attendanceSchema = new Schema<IAttendance>(
-  {
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    date: { type: Date, required: true },
-    status: {
-      type: String,
-      enum: ['present', 'absent', 'late'],
-      default: 'absent'
-    },
-  },
-  { timestamps: true }
-);
-
-const certificateSchema = new Schema<ICertificate>(
-  {
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    testId: { type: Schema.Types.ObjectId, ref: 'Test' },
-    certificateId: { type: String, unique: true, required: true },
-    issuedAt: { type: Date, default: Date.now },
-    expiresAt: { type: Date },
-    verificationCode: { type: String, unique: true, required: true },
-  },
-  { timestamps: true }
-);
-
-rewardSchema.index({ type: 1 });
-rewardRedemptionSchema.index({ studentId: 1 });
-rewardRedemptionSchema.index({ status: 1 });
-attendanceSchema.index({ studentId: 1, courseId: 1, date: 1 }, { unique: true });
-certificateSchema.index({ studentId: 1 });
-certificateSchema.index({ verificationCode: 1 });
-
-export const Reward = mongoose.model<IReward>('Reward', rewardSchema);
-export const RewardRedemption = mongoose.model<IRewardRedemption>(
-  'RewardRedemption',
-  rewardRedemptionSchema
-);
-export const Attendance = mongoose.model<IAttendance>('Attendance', attendanceSchema);
-export const Certificate = mongoose.model<ICertificate>('Certificate', certificateSchema);

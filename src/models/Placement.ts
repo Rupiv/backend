@@ -1,138 +1,154 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index, Unique } from 'typeorm';
+import { User } from './User';
 
-export interface IInternship extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('internships')
+@Index(['status'])
+export class Internship {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255 })
   companyName: string;
+
+  @Column({ type: 'varchar', length: 255 })
   position: string;
+
+  @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'varchar', length: 100 })
   duration: string;
+
+  @Column({ type: 'numeric', precision: 10, scale: 2 })
   stipend: number;
+
+  @Column({ type: 'varchar', length: 255 })
   location: string;
+
+  @Column({ type: 'json' })
   requirements: string[];
-  postedBy: mongoose.Types.ObjectId;
+
+  @ManyToOne(() => User, { eager: true })
+  postedBy: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'closed', 'filled'],
+    default: 'active',
+  })
   status: 'active' | 'closed' | 'filled';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IInternshipApplication extends Document {
-  _id: mongoose.Types.ObjectId;
-  internshipId: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
+@Entity('internship_applications')
+@Unique(['internship', 'student'])
+export class InternshipApplication {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Internship, { eager: true })
+  internship: Internship;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['applied', 'shortlisted', 'selected', 'rejected', 'completed'],
+    default: 'applied',
+  })
   status: 'applied' | 'shortlisted' | 'selected' | 'rejected' | 'completed';
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   appliedAt: Date;
-  completedAt?: Date;
+
+  @Column({ type: 'timestamp', nullable: true })
+  completedAt: Date;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IPlacement extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('placements')
+@Index(['status'])
+export class Placement {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255 })
   companyName: string;
+
+  @Column({ type: 'varchar', length: 255 })
   position: string;
+
+  @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'numeric', precision: 10, scale: 2 })
   salary: number;
+
+  @Column({ type: 'varchar', length: 255 })
   location: string;
+
+  @Column({ type: 'json' })
   requirements: string[];
-  postedBy: mongoose.Types.ObjectId;
+
+  @ManyToOne(() => User, { eager: true })
+  postedBy: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'closed', 'filled'],
+    default: 'active',
+  })
   status: 'active' | 'closed' | 'filled';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IPlacementApplication extends Document {
-  _id: mongoose.Types.ObjectId;
-  placementId: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
+@Entity('placement_applications')
+@Unique(['placement', 'student'])
+export class PlacementApplication {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Placement, { eager: true })
+  placement: Placement;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['applied', 'shortlisted', 'interviewed', 'offer_received', 'rejected'],
+    default: 'applied',
+  })
   status: 'applied' | 'shortlisted' | 'interviewed' | 'offer_received' | 'rejected';
-  offerReceived?: boolean;
-  offeredSalary?: number;
+
+  @Column({ type: 'boolean', default: false })
+  offerReceived: boolean;
+
+  @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+  offeredSalary: number;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   appliedAt: Date;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const internshipSchema = new Schema<IInternship>(
-  {
-    companyName: { type: String, required: true },
-    position: { type: String, required: true },
-    description: { type: String, required: true },
-    duration: { type: String, required: true },
-    stipend: { type: Number, required: true },
-    location: { type: String, required: true },
-    requirements: [{ type: String }],
-    postedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['active', 'closed', 'filled'],
-      default: 'active'
-    },
-  },
-  { timestamps: true }
-);
-
-const internshipApplicationSchema = new Schema<IInternshipApplication>(
-  {
-    internshipId: { type: Schema.Types.ObjectId, ref: 'Internship', required: true },
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['applied', 'shortlisted', 'selected', 'rejected', 'completed'],
-      default: 'applied'
-    },
-    appliedAt: { type: Date, default: Date.now },
-    completedAt: { type: Date },
-  },
-  { timestamps: true }
-);
-
-const placementSchema = new Schema<IPlacement>(
-  {
-    companyName: { type: String, required: true },
-    position: { type: String, required: true },
-    description: { type: String, required: true },
-    salary: { type: Number, required: true },
-    location: { type: String, required: true },
-    requirements: [{ type: String }],
-    postedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['active', 'closed', 'filled'],
-      default: 'active'
-    },
-  },
-  { timestamps: true }
-);
-
-const placementApplicationSchema = new Schema<IPlacementApplication>(
-  {
-    placementId: { type: Schema.Types.ObjectId, ref: 'Placement', required: true },
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['applied', 'shortlisted', 'interviewed', 'offer_received', 'rejected'],
-      default: 'applied'
-    },
-    offerReceived: { type: Boolean, default: false },
-    offeredSalary: { type: Number },
-    appliedAt: { type: Date, default: Date.now },
-  },
-  { timestamps: true }
-);
-
-internshipSchema.index({ status: 1 });
-internshipApplicationSchema.index({ studentId: 1, internshipId: 1 }, { unique: true });
-
-placementSchema.index({ status: 1 });
-placementApplicationSchema.index({ studentId: 1, placementId: 1 }, { unique: true });
-
-export const Internship = mongoose.model<IInternship>('Internship', internshipSchema);
-export const InternshipApplication = mongoose.model<IInternshipApplication>(
-  'InternshipApplication',
-  internshipApplicationSchema
-);
-export const Placement = mongoose.model<IPlacement>('Placement', placementSchema);
-export const PlacementApplication = mongoose.model<IPlacementApplication>(
-  'PlacementApplication',
-  placementApplicationSchema
-);

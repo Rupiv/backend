@@ -1,95 +1,119 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { User } from './User';
+import { Course } from './Course';
+import { Assignment } from './Assignment';
 
-export interface IForumThread extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('forum_threads')
+@Index(['category'])
+@Index(['createdBy'])
+@Index(['status'])
+export class ForumThread {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255 })
   title: string;
+
+  @Column({ type: 'text' })
   content: string;
+
+  @Column({ type: 'varchar', length: 100 })
   category: string;
-  createdBy: mongoose.Types.ObjectId;
-  replies: Array<{
-    _id: mongoose.Types.ObjectId;
-    userId: mongoose.Types.ObjectId;
-    content: string;
-    createdAt: Date;
-    updatedAt: Date;
-  }>;
+
+  @ManyToOne(() => User, { eager: true })
+  createdBy: User;
+
+  @OneToMany(() => ForumReply, (reply) => reply.thread, { eager: true, cascade: true })
+  replies: ForumReply[];
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'resolved', 'closed'],
+    default: 'active',
+  })
   status: 'active' | 'resolved' | 'closed';
+
+  @Column({ type: 'int', default: 0 })
   replyCount: number;
+
+  @Column({ type: 'int', default: 0 })
   viewCount: number;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
 
-export interface IDoubt extends Document {
-  _id: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
-  assignmentId?: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
+@Entity('forum_replies')
+export class ForumReply {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => ForumThread, (thread) => thread.replies)
+  thread: ForumThread;
+
+  @ManyToOne(() => User, { eager: true })
+  user: User;
+
+  @Column({ type: 'text' })
+  content: string;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+}
+
+@Entity('doubts')
+@Index(['student'])
+@Index(['course'])
+@Index(['status'])
+@Index(['priority'])
+export class Doubt {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @ManyToOne(() => Assignment, { eager: true, nullable: true })
+  assignment: Assignment;
+
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
+
+  @Column({ type: 'varchar', length: 255 })
   topic: string;
+
+  @Column({ type: 'text' })
   question: string;
+
+  @Column({
+    type: 'enum',
+    enum: ['low', 'medium', 'high', 'urgent'],
+    default: 'medium',
+  })
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  assignedTo?: mongoose.Types.ObjectId; // mentor
-  reply?: string;
+
+  @ManyToOne(() => User, { eager: true, nullable: true })
+  assignedTo: User;
+
+  @Column({ type: 'text', nullable: true })
+  reply: string;
+
+  @Column({
+    type: 'enum',
+    enum: ['open', 'in_progress', 'resolved', 'pending'],
+    default: 'open',
+  })
   status: 'open' | 'in_progress' | 'resolved' | 'pending';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const forumThreadSchema = new Schema<IForumThread>(
-  {
-    title: { type: String, required: true },
-    content: { type: String, required: true },
-    category: { type: String, required: true },
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    replies: [{
-      _id: { type: Schema.Types.ObjectId, default: () => new mongoose.Types.ObjectId() },
-      userId: { type: Schema.Types.ObjectId, ref: 'User' },
-      content: String,
-      createdAt: { type: Date, default: Date.now },
-      updatedAt: { type: Date, default: Date.now },
-    }],
-    status: {
-      type: String,
-      enum: ['active', 'resolved', 'closed'],
-      default: 'active'
-    },
-    replyCount: { type: Number, default: 0 },
-    viewCount: { type: Number, default: 0 },
-  },
-  { timestamps: true }
-);
-
-const doubtSchema = new Schema<IDoubt>(
-  {
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    assignmentId: { type: Schema.Types.ObjectId, ref: 'Assignment' },
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    topic: { type: String, required: true },
-    question: { type: String, required: true },
-    priority: {
-      type: String,
-      enum: ['low', 'medium', 'high', 'urgent'],
-      default: 'medium'
-    },
-    assignedTo: { type: Schema.Types.ObjectId, ref: 'User' },
-    reply: { type: String },
-    status: {
-      type: String,
-      enum: ['open', 'in_progress', 'resolved', 'pending'],
-      default: 'open'
-    },
-  },
-  { timestamps: true }
-);
-
-forumThreadSchema.index({ category: 1 });
-forumThreadSchema.index({ createdBy: 1 });
-forumThreadSchema.index({ status: 1 });
-
-doubtSchema.index({ studentId: 1 });
-doubtSchema.index({ courseId: 1 });
-doubtSchema.index({ status: 1 });
-doubtSchema.index({ priority: 1 });
-
-export const ForumThread = mongoose.model<IForumThread>('ForumThread', forumThreadSchema);
-export const Doubt = mongoose.model<IDoubt>('Doubt', doubtSchema);

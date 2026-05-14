@@ -1,7 +1,11 @@
 import { Request, Response } from 'express';
+import { AppDataSource } from '../config/database';
 import { User } from '../models/User';
 import { SkillCoin } from '../models/SkillCoin';
 import { hashPassword, comparePassword, generateToken } from '../utils/helpers';
+
+const userRepository = AppDataSource.getRepository(User);
+const skillCoinRepository = AppDataSource.getRepository(SkillCoin);
 
 export async function register(req: Request, res: Response): Promise<void> {
   try {
@@ -14,7 +18,9 @@ export async function register(req: Request, res: Response): Promise<void> {
     }
 
     // Check if user exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await userRepository.findOne({
+      where: { email: email.toLowerCase() }
+    });
     if (existingUser) {
       res.status(409).json({ error: 'Email already registered' });
       return;
@@ -24,29 +30,29 @@ export async function register(req: Request, res: Response): Promise<void> {
     const hashedPassword = await hashPassword(password);
 
     // Create user
-    const user = new User({
+    const user = userRepository.create({
       name,
       email: email.toLowerCase(),
       password: hashedPassword,
       phone,
       college,
-      role,
+      role: role as 'student' | 'admin' | 'trainer' | 'mentor',
       status: role === 'student' ? 'pending' : 'active',
     });
 
-    await user.save();
+    await userRepository.save(user);
 
     // Create skill coin wallet for students
     if (role === 'student') {
-      const skillCoin = new SkillCoin({
-        studentId: user._id,
+      const skillCoin = skillCoinRepository.create({
+        student: user,
         balance: 0,
       });
-      await skillCoin.save();
+      await skillCoinRepository.save(skillCoin);
     }
 
     const token = generateToken({
-      id: user._id.toString(),
+      id: user.id,
       email: user.email,
       role: user.role,
     });
@@ -54,7 +60,7 @@ export async function register(req: Request, res: Response): Promise<void> {
     res.status(201).json({
       message: 'User registered successfully',
       user: {
-        id: user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
@@ -77,7 +83,9 @@ export async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await userRepository.findOne({
+      where: { email: email.toLowerCase() }
+    });
     if (!user) {
       res.status(401).json({ error: 'Invalid credentials' });
       return;
@@ -90,7 +98,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     }
 
     const token = generateToken({
-      id: user._id.toString(),
+      id: user.id,
       email: user.email,
       role: user.role,
     });
@@ -98,7 +106,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     res.json({
       message: 'Login successful',
       user: {
-        id: user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
@@ -115,7 +123,23 @@ export async function login(req: Request, res: Response): Promise<void> {
 
 export async function getProfile(req: any, res: Response): Promise<void> {
   try {
-    const user = await User.findById(req.user.id).select('-password');
+    const user = await userRepository.findOne({
+      where: { id: req.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        college: true,
+        profileImage: true,
+        specialization: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
     if (!user) {
       res.status(404).json({ error: 'User not found' });
       return;
@@ -131,16 +155,21 @@ export async function updateProfile(req: any, res: Response): Promise<void> {
   try {
     const { name, phone, college, profileImage } = req.body;
 
-    const user = await User.findByIdAndUpdate(
-      req.user.id,
-      { name, phone, college, profileImage },
-      { new: true }
-    ).select('-password');
+    const user = await userRepository.findOne({
+      where: { id: req.user.id }
+    });
 
     if (!user) {
       res.status(404).json({ error: 'User not found' });
       return;
     }
+
+    user.name = name || user.name;
+    user.phone = phone || user.phone;
+    user.college = college || user.college;
+    user.profileImage = profileImage || user.profileImage;
+
+    await userRepository.save(user);
 
     res.json({ message: 'Profile updated', user });
   } catch (error) {

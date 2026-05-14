@@ -1,39 +1,42 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index, Unique } from 'typeorm';
+import { Assignment } from './Assignment';
+import { User } from './User';
 
-export interface IAssignmentSubmission extends Document {
-  _id: mongoose.Types.ObjectId;
-  assignmentId: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
+@Entity('assignment_submissions')
+@Unique(['assignment', 'student'])
+@Index(['status'])
+export class AssignmentSubmission {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Assignment, { eager: true })
+  assignment: Assignment;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @Column({ type: 'text' })
   fileUrl: string;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   submittedAt: Date;
-  marks?: number;
-  feedback?: string;
+
+  @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
+  marks: number;
+
+  @Column({ type: 'text', nullable: true })
+  feedback: string;
+
+  @Column({
+    type: 'enum',
+    enum: ['submitted', 'under_review', 'graded'],
+    default: 'submitted',
+  })
   status: 'submitted' | 'under_review' | 'graded';
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const assignmentSubmissionSchema = new Schema<IAssignmentSubmission>(
-  {
-    assignmentId: { type: Schema.Types.ObjectId, ref: 'Assignment', required: true },
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    fileUrl: { type: String, required: true },
-    submittedAt: { type: Date, default: Date.now },
-    marks: { type: Number },
-    feedback: { type: String },
-    status: {
-      type: String,
-      enum: ['submitted', 'under_review', 'graded'],
-      default: 'submitted'
-    },
-  },
-  { timestamps: true }
-);
-
-assignmentSubmissionSchema.index({ assignmentId: 1, studentId: 1 }, { unique: true });
-assignmentSubmissionSchema.index({ status: 1 });
-
-export const AssignmentSubmission = mongoose.model<IAssignmentSubmission>(
-  'AssignmentSubmission',
-  assignmentSubmissionSchema
-);

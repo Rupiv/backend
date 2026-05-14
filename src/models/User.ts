@@ -1,44 +1,48 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
 
-export interface IUser extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 255 })
   name: string;
+
+  @Column({ type: 'varchar', length: 255, unique: true })
   email: string;
+
+  @Column({ type: 'varchar', length: 255 })
   password: string;
+
+  @Column({ type: 'varchar', length: 20 })
   phone: string;
+
+  @Column({
+    type: 'enum',
+    enum: ['student', 'admin', 'trainer', 'mentor'],
+    default: 'student',
+  })
   role: 'student' | 'admin' | 'trainer' | 'mentor';
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'inactive', 'pending'],
+    default: 'pending',
+  })
   status: 'active' | 'inactive' | 'pending';
-  college?: string;
-  profileImage?: string;
-  specialization?: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  college: string;
+
+  @Column({ type: 'text', nullable: true })
+  profileImage: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  specialization: string;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const userSchema = new Schema<IUser>(
-  {
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String, required: true },
-    phone: { type: String, required: true },
-    role: { 
-      type: String, 
-      enum: ['student', 'admin', 'trainer', 'mentor'],
-      default: 'student'
-    },
-    status: {
-      type: String,
-      enum: ['active', 'inactive', 'pending'],
-      default: 'pending'
-    },
-    college: { type: String },
-    profileImage: { type: String },
-    specialization: { type: String }, // For mentors/trainers
-  },
-  { timestamps: true }
-);
-
-userSchema.index({ email: 1 });
-userSchema.index({ role: 1 });
-
-export const User = mongoose.model<IUser>('User', userSchema);

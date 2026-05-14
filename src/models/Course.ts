@@ -1,48 +1,58 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, ManyToMany, JoinTable, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { User } from './User';
 
-export interface ICourse extends Document {
-  _id: mongoose.Types.ObjectId;
+@Entity('courses')
+@Index(['title'])
+@Index(['sector'])
+export class Course {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255, unique: true })
   title: string;
+
+  @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'varchar', length: 100 })
   sector: string;
+
+  @Column({
+    type: 'enum',
+    enum: ['Online', 'Offline', 'Hybrid'],
+    default: 'Online',
+  })
   mode: 'Online' | 'Offline' | 'Hybrid';
+
+  @Column({ type: 'varchar', length: 100 })
   duration: string;
+
+  @Column({ type: 'numeric', precision: 10, scale: 2, default: 0 })
   fee: number;
-  mentors: mongoose.Types.ObjectId[];
-  createdBy: mongoose.Types.ObjectId;
+
+  @ManyToMany(() => User, { eager: true })
+  @JoinTable()
+  mentors: User[];
+
+  @ManyToOne(() => User, { eager: true })
+  createdBy: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'inactive', 'draft'],
+    default: 'active',
+  })
   status: 'active' | 'inactive' | 'draft';
-  nsqfLevel?: number;
-  imageUrl?: string;
+
+  @Column({ type: 'int', nullable: true })
+  nsqfLevel: number;
+
+  @Column({ type: 'text', nullable: true })
+  imageUrl: string;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const courseSchema = new Schema<ICourse>(
-  {
-    title: { type: String, required: true, unique: true },
-    description: { type: String, required: true },
-    sector: { type: String, required: true },
-    mode: { 
-      type: String,
-      enum: ['Online', 'Offline', 'Hybrid'],
-      default: 'Online'
-    },
-    duration: { type: String, required: true },
-    fee: { type: Number, required: true, default: 0 },
-    mentors: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['active', 'inactive', 'draft'],
-      default: 'active'
-    },
-    nsqfLevel: { type: Number },
-    imageUrl: { type: String },
-  },
-  { timestamps: true }
-);
-
-courseSchema.index({ title: 1 });
-courseSchema.index({ sector: 1 });
-
-export const Course = mongoose.model<ICourse>('Course', courseSchema);

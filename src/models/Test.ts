@@ -1,52 +1,56 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Course } from './Course';
+import { User } from './User';
 
-export interface ITest extends Document {
-  _id: mongoose.Types.ObjectId;
-  courseId: mongoose.Types.ObjectId;
-  title: string;
-  subject: string;
-  duration: number; // in minutes
-  totalMarks: number;
-  passingMarks: number;
-  questions: Array<{
-    id: string;
-    text: string;
-    options: string[];
-    correctAnswer: number;
-    explanation: string;
-  }>;
-  createdBy: mongoose.Types.ObjectId;
-  status: 'active' | 'archived' | 'draft';
-  createdAt: Date;
-  updatedAt: Date;
+interface Question {
+  id: string;
+  text: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
 }
 
-const testSchema = new Schema<ITest>(
-  {
-    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
-    title: { type: String, required: true },
-    subject: { type: String, required: true },
-    duration: { type: Number, required: true }, // minutes
-    totalMarks: { type: Number, required: true, default: 100 },
-    passingMarks: { type: Number, required: true, default: 40 },
-    questions: [{
-      id: String,
-      text: String,
-      options: [String],
-      correctAnswer: Number,
-      explanation: String,
-    }],
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: {
-      type: String,
-      enum: ['active', 'archived', 'draft'],
-      default: 'active'
-    },
-  },
-  { timestamps: true }
-);
+@Entity('tests')
+@Index(['course'])
+@Index(['subject'])
+export class Test {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-testSchema.index({ courseId: 1 });
-testSchema.index({ subject: 1 });
+  @ManyToOne(() => Course, { eager: true })
+  course: Course;
 
-export const Test = mongoose.model<ITest>('Test', testSchema);
+  @Column({ type: 'varchar', length: 255 })
+  title: string;
+
+  @Column({ type: 'varchar', length: 255 })
+  subject: string;
+
+  @Column({ type: 'int' })
+  duration: number; // in minutes
+
+  @Column({ type: 'numeric', precision: 5, scale: 2, default: 100 })
+  totalMarks: number;
+
+  @Column({ type: 'numeric', precision: 5, scale: 2, default: 40 })
+  passingMarks: number;
+
+  @Column({ type: 'json' })
+  questions: Question[];
+
+  @ManyToOne(() => User, { eager: true })
+  createdBy: User;
+
+  @Column({
+    type: 'enum',
+    enum: ['active', 'archived', 'draft'],
+    default: 'active',
+  })
+  status: 'active' | 'archived' | 'draft';
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+}

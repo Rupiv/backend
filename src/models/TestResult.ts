@@ -1,43 +1,54 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, Index, Unique } from 'typeorm';
+import { Test } from './Test';
+import { User } from './User';
 
-export interface ITestResult extends Document {
-  _id: mongoose.Types.ObjectId;
-  testId: mongoose.Types.ObjectId;
-  studentId: mongoose.Types.ObjectId;
+@Entity('test_results')
+@Unique(['test', 'student'])
+@Index(['passed'])
+@Index(['student'])
+export class TestResult {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Test, { eager: true })
+  test: Test;
+
+  @ManyToOne(() => User, { eager: true })
+  student: User;
+
+  @Column({ type: 'numeric', precision: 5, scale: 2 })
   score: number;
+
+  @Column({ type: 'numeric', precision: 5, scale: 2 })
   maxScore: number;
+
+  @Column({ type: 'int' })
   correctAnswers: number;
+
+  @Column({ type: 'int' })
   totalQuestions: number;
-  rank?: number;
+
+  @Column({ type: 'int', nullable: true })
+  rank: number;
+
+  @Column({ type: 'boolean' })
   passed: boolean;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   completedAt: Date;
+
+  @Column({ type: 'int' })
   duration: number; // time taken in seconds
+
+  @Column({ type: 'int', default: 0 })
   coinsEarned: number;
+
+  @Column({ type: 'boolean', default: false })
   certificateIssued: boolean;
+
+  @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
   updatedAt: Date;
 }
-
-const testResultSchema = new Schema<ITestResult>(
-  {
-    testId: { type: Schema.Types.ObjectId, ref: 'Test', required: true },
-    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    score: { type: Number, required: true },
-    maxScore: { type: Number, required: true },
-    correctAnswers: { type: Number, required: true },
-    totalQuestions: { type: Number, required: true },
-    rank: { type: Number },
-    passed: { type: Boolean, required: true },
-    completedAt: { type: Date, default: Date.now },
-    duration: { type: Number, required: true },
-    coinsEarned: { type: Number, default: 0 },
-    certificateIssued: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-
-testResultSchema.index({ testId: 1, studentId: 1 }, { unique: true });
-testResultSchema.index({ passed: 1 });
-testResultSchema.index({ studentId: 1 });
-
-export const TestResult = mongoose.model<ITestResult>('TestResult', testResultSchema);
